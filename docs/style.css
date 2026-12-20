@@ -13,7 +13,7 @@ main{min-height:100svh;display:flex;flex-direction:column}
 header,label,.row,#sample{display:flex;align-items:center;justify-content:space-between}
 h1{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:730}
 i{background:var(--lime);width:39px;height:24px;border-radius:24px;display:flex;align-items:center;justify-content:flex-end;padding:3px}
-i:after,input:before{content:'';background:white;width:18px;height:18px;border-radius:50%}
+i:after,input[type=checkbox]:before{content:'';background:white;width:18px;height:18px;border-radius:50%}
 #summary{flex:1;display:grid;place-content:center;text-align:center;padding:22px 0 32px;gap:10px}
 strong,.num{font-weight:900;font-variant-numeric:tabular-nums}
 #duration{font-size:clamp(54px,19vw,84px);letter-spacing:-.035em}
@@ -36,10 +36,10 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(8px)}
 h3{margin:32px 12px 10px;font-weight:550}
 p{margin:13px 12px;line-height:1.5;font-size:14px}
 label{cursor:pointer}
-input{appearance:none;display:flex;width:46px;height:24px;border-radius:20px;background:#55565c;align-items:center;padding:0 3px;margin:0}
-input:before{transition:transform .2s}
-input:checked{background:var(--lime)}
-input:checked:before{transform:translateX(22px)}
+input[type=checkbox]{appearance:none;display:flex;width:46px;height:24px;border-radius:20px;background:#55565c;align-items:center;padding:0 3px;margin:0}
+input[type=checkbox]:before{transition:transform .2s}
+input[type=checkbox]:checked{background:var(--lime)}
+input[type=checkbox]:checked:before{transform:translateX(22px)}
 #install{margin:20px auto 0}
 #picker,#finish,#confirmStop{background:#212227ed;backdrop-filter:blur(30px);text-align:center}
 #picker{padding-top:12px}
@@ -90,3 +90,11 @@ footer button{border-radius:100%;width:64px;height:64px}
  #left{grid-area:4/3}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#listen{display:flex;justify-content:space-between;width:100%;height:60px;font-weight:700}
+#listen small{color:var(--muted);margin-left:8px;font-weight:500}
+#previewIcon{display:grid;place-items:center;color:var(--lime);width:46px}
+#volume{appearance:auto;accent-color:var(--lime);margin:0 0 0 auto;width:57%;padding:0;min-height:44px}
+#level{width:48px;text-align:right;color:var(--muted);font-size:14px}
+#prefs header{position:sticky;top:0;background:#101012;z-index:2}
+#prefs{scroll-padding-top:60px}

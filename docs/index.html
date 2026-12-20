@@ -24,6 +24,11 @@
 <footer><button id="pause" aria-label="일시정지"></button><button id="stop" aria-label="정지"></button></footer>
 </main>
 <dialog id="prefs"><header><h1>설정</h1><button class="done">완료</button></header>
+<h3>음악</h3><section class="card">
+<label>내장 BGM<input type="checkbox" id="music"></label>
+<button id="listen" aria-label="음악 미리 듣기"><span>ONI DRIVE <small>128 BPM</small></span><span id="previewIcon"></span></button>
+<label>음량<input id="volume" type="range" min="0" max="100" step="1"><output id="level"></output></label></section>
+<p id="musicInfo">휴식과 음성 안내 중에는 음악이 작아집니다.</p>
 <h3>소리 및 안내</h3><section class="card">
 <label>효과음<input type="checkbox" id="sound"></label>
 <label>영어 음성 안내<input type="checkbox" id="voice"></label>
@@ -37,5 +42,5 @@
 <dialog id="picker"><header><button id="cancel">취소</button><b id="pickTitle"></b><button class="done">완료</button></header><div id="wheels"></div></dialog>
 <dialog id="confirmStop"><h2>운동을 정지할까요?</h2><p>진행 중인 운동을 끝내고 설정으로 돌아갑니다.</p><div><button id="keep">취소</button><button id="end">정지</button></div></dialog>
 <dialog id="finish"><h2>운동 완료!</h2><p id="result"></p><button class="cta done">완료</button></dialog>
-<script src="timer.js"></script><script src="app.js"></script>
+<script src="timer.js"></script><script src="music.js"></script><script src="app.js"></script>
 </html>

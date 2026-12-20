@@ -13,7 +13,7 @@ for(const [id,key] of Object.entries({start:'play',sample:'play',settings:'gear'
 }
 const labels=['준비','운동','휴식','라운드','세트','세트 간 휴식']
 const defaults=[10,30,10,9,1,0], min=[0,1,0,1,1,0],max=[3599,3599,3599,99,99,3599]
-const switches=['sound','voice','wake','rotate']
+const switches=['music','sound','voice','wake','rotate']
 let saved={}
 try{saved=JSON.parse(localStorage.onifit)||{}}catch{}
 const values=defaults.map((v,i)=>{
@@ -21,7 +21,7 @@ const values=defaults.map((v,i)=>{
  return Number.isInteger(n)&&n>=min[i]&&n<=max[i]?n:v
 })
 function save(){
- try{localStorage.onifit=JSON.stringify({values,...Object.fromEntries(switches.map(k=>[k,$(k).checked]))})}catch{}
+ try{localStorage.onifit=JSON.stringify({values,volume:volume(),...Object.fromEntries(switches.map(k=>[k,$(k).checked]))})}catch{}
 }
 for(const k of switches){$(k).checked=saved[k]!==false;$(k).onchange=save}
 const pad=n=>String(n).padStart(2,'0')
@@ -91,11 +91,43 @@ document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{
  modal.close()
 })
 const synth=window.speechSynthesis
-let audio
+let audio,musicBus,preview=false
+const volume=()=>Number($('volume').value)/100
+$('volume').value=Math.round((saved.volume??.55)*100)
+function showVolume(){
+ $('level').textContent=$('volume').value+'%'
+ if(preview)musicBus?.mix(true,volume())
+}
+showVolume()
+$('volume').oninput=showVolume
+$('volume').onchange=save
+function previewState(on){
+ preview=on
+ $('previewIcon').innerHTML=icon(on?'stop':'play')
+ $('listen').setAttribute('aria-label',on?'미리 듣기 정지':'음악 미리 듣기')
+}
+previewState(false)
+function stopPreview(){
+ if(preview){musicBus?.stop(true);previewState(false)}
+}
+$('listen').onclick=()=>{
+ if(preview){stopPreview();return}
+ unlock()
+ if(musicBus){previewState(true);musicBus.play(true,volume())}
+}
+$('prefs').onclose=stopPreview
+$('music').addEventListener('change',stopPreview)
 function unlock(){
- try{audio??=new AudioContext();audio.resume()}catch{}
+ try{audio??=new AudioContext();audio.resume()
+  musicBus??=createMusic(audio,()=>{
+   stopPreview()
+   $('musicInfo').textContent='음악을 불러올 수 없습니다. 연결을 확인해주세요.'
+  })
+ }catch{$('musicInfo').textContent='이 브라우저에서 음악을 재생할 수 없습니다.'}
 }
 function cue(words,hz=820){
+ if($('voice').checked&&synth)musicBus?.soften(words.length>8?1.15:.57)
+ else if($('sound').checked)musicBus?.soften(.16)
  if(audio&&$('sound').checked){
   const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
   osc.frequency.value=hz;g.gain.value=.11;g.gain.exponentialRampToValueAtTime(.0001,t+.16)
@@ -144,6 +176,7 @@ function enter(){
  $('phase').textContent=p.name
  timed('next',next?'다음　'+next.name+' '+(next.time>=60?clock(next.time):next.time+'초'):'마지막 구간')
  lastSecond=p.time
+ if($('music').checked)musicBus?.mix(p.name==='운동',volume())
  cue(p.cue,p.name==='운동'?1040:640)
 }
 function render(){
@@ -174,10 +207,13 @@ function state(on){
  $('pause').setAttribute('aria-label',on?'계속하기':'일시정지')
  $('phase').textContent=(on?'일시정지 · ':'')+plan[index].name
  if(on){
+  musicBus?.stop()
   remaining=Math.max(0,deadline-performance.now())
   cancelAnimationFrame(frame);synth?.cancel();screenOff()
  }else{
-  unlock();deadline=performance.now()+remaining;screenOn();tick()
+  unlock()
+  if($('music').checked)musicBus?.play(plan[index].name==='운동',volume())
+  deadline=performance.now()+remaining;screenOn();tick()
  }
 }
 $('start').onclick=()=>{
@@ -187,12 +223,13 @@ $('start').onclick=()=>{
 }
 $('pause').onclick=()=>state(!paused)
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){release();if(!$('run').hidden&&!paused)state(true)}
+ if(document.hidden){stopPreview();release();if(!$('run').hidden&&!paused)state(true)}
 })
 $('stop').onclick=()=>{if(!paused)state(true);$('confirmStop').showModal()}
 $('keep').onclick=()=>$('confirmStop').close()
 $('end').onclick=()=>{$('confirmStop').close();exitRun(false)}
 function exitRun(done){
+ musicBus?.stop(true)
  cancelAnimationFrame(frame);screenOff();synth?.cancel()
  $('run').hidden=true;$('home').hidden=false
  if(done){
