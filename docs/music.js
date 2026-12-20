@@ -1,4 +1,4 @@
-// Two synchronized 24-bar stems at 96 BPM. Keep the breakbeat and thin the 808s and rolls during rest.
+// Two synchronized 28-bar stems at 112 BPM. The kick and bass stay in the mix during rest.
 function createMusic(ctx,report){
  const master=ctx.createGain(),duck=ctx.createGain(),rhythm=ctx.createGain()
  master.connect(duck).connect(ctx.destination)
@@ -8,7 +8,7 @@ function createMusic(ctx,report){
  const ramp=(node,value,time=.04)=>node.gain.setTargetAtTime(value,ctx.currentTime,time)
  function mix(active,volume){
   ramp(rhythm,active ? 1 : .07)
-  ramp(master,volume*(active ? .71 : .45))
+  ramp(master,volume*(active ? .65 : .45))
  }
  async function play(active,volume){
   const id=++serial
