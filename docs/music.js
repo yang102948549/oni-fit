@@ -1,4 +1,4 @@
-// Two synchronized 32-bar stems at 128 BPM. Only the percussion bus changes at rest.
+// Two synchronized 24-bar stems at 96 BPM. Keep the breakbeat and thin the 808s and rolls during rest.
 function createMusic(ctx,report){
  const master=ctx.createGain(),duck=ctx.createGain(),rhythm=ctx.createGain()
  master.connect(duck).connect(ctx.destination)
@@ -7,8 +7,8 @@ function createMusic(ctx,report){
  master.gain.value=0
  const ramp=(node,value,time=.04)=>node.gain.setTargetAtTime(value,ctx.currentTime,time)
  function mix(active,volume){
-  ramp(rhythm,active?1:.07)
-  ramp(master,volume*(active?.86:.47))
+  ramp(rhythm,active ? 1 : .07)
+  ramp(master,volume*(active ? .71 : .45))
  }
  async function play(active,volume){
   const id=++serial
