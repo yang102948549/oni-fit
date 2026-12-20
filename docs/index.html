@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ONI FIT</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="192.png"><link rel="apple-touch-icon" href="180.png">
+<link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<main id="home">
+<header><h1><i></i>ONI FIT</h1><button id="settings" aria-label="설정"></button></header>
+<section id="summary"><strong id="duration"></strong><div id="info"></div></section>
+<section id="fields"></section>
+<button class="cta" id="start">운동 시작</button>
+</main>
+<main id="run" hidden>
+<header><span id="round"></span><button id="mode" aria-label="표시 모드 전환"></button></header>
+<h2 id="phase" aria-live="polite"></h2>
+<section id="face"><svg viewBox="0 0 320 320"><circle cx="160" cy="160" r="150"/><circle id="arc" cx="160" cy="160" r="150" pathLength="1" stroke-dasharray="1"/></svg><strong id="seconds"></strong><span id="unit">초</span></section>
+<div id="bar"><div></div></div>
+<div id="next"></div><div id="left"></div>
+<footer><button id="pause" aria-label="일시정지"></button><button id="stop" aria-label="정지"></button></footer>
+</main>
+<dialog id="prefs"><header><h1>설정</h1><button class="done">완료</button></header>
+<h3>소리 및 안내</h3><section class="card">
+<label>효과음<input type="checkbox" id="sound"></label>
+<label>영어 음성 안내<input type="checkbox" id="voice"></label>
+<button id="sample">안내 미리 듣기</button></section>
+<p id="note">음성 안내는 영어로 재생됩니다.</p>
+<h3>운동 화면</h3><section class="card">
+<label>화면 켜짐 유지<input type="checkbox" id="wake"></label>
+<label>화면 방향에 맞춰 전환<input type="checkbox" id="rotate"></label></section>
+<p>다른 앱으로 이동하면 운동이 일시정지됩니다.</p>
+<button id="install">홈 화면에 설치</button><p id="help" hidden></p></dialog>
+<dialog id="picker"><header><button id="cancel">취소</button><b id="pickTitle"></b><button class="done">완료</button></header><div id="wheels"></div></dialog>
+<dialog id="confirmStop"><h2>운동을 정지할까요?</h2><p>진행 중인 운동을 끝내고 설정으로 돌아갑니다.</p><div><button id="keep">취소</button><button id="end">정지</button></div></dialog>
+<dialog id="finish"><h2>운동 완료!</h2><p id="result"></p><button class="cta done">완료</button></dialog>
+<script src="timer.js"></script><script src="app.js"></script>
+</html>

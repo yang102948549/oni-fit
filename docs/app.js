@@ -1,0 +1,213 @@
+'use strict'
+const $=id=>document.getElementById(id)
+const symbols={
+ play:'<path d="M6 3Q6 1 8 2L22 11Q23 12 22 13L8 22Q6 23 6 21Z"/>',
+ pause:'<rect x="5" y="2" width="5" height="20" rx="2"/><rect x="14" y="2" width="5" height="20" rx="2"/>',
+ stop:'<rect x="3" y="3" width="18" height="18" rx="4"/>',
+ mode:'<path fill="none" stroke="currentColor" stroke-width="2" d="M2 9V4H8M16 4H22V9M22 15V20H16M8 20H2V15"/>',
+ gear:'<g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="10" stroke-width="3" stroke-dasharray="3.85 4"/></g>'
+}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">'+symbols[k]+'</svg>'
+for(const [id,key] of Object.entries({start:'play',sample:'play',settings:'gear',mode:'mode',pause:'pause',stop:'stop'})){
+ $(id).insertAdjacentHTML(id==='sample'?'beforeend':'afterbegin',icon(key))
+}
+const labels=['준비','운동','휴식','라운드','세트','세트 간 휴식']
+const defaults=[10,30,10,9,1,0], min=[0,1,0,1,1,0],max=[3599,3599,3599,99,99,3599]
+const switches=['sound','voice','wake','rotate']
+let saved={}
+try{saved=JSON.parse(localStorage.onifit)||{}}catch{}
+const values=defaults.map((v,i)=>{
+ const n=saved.values?.[i]
+ return Number.isInteger(n)&&n>=min[i]&&n<=max[i]?n:v
+})
+function save(){
+ try{localStorage.onifit=JSON.stringify({values,...Object.fromEntries(switches.map(k=>[k,$(k).checked]))})}catch{}
+}
+for(const k of switches){$(k).checked=saved[k]!==false;$(k).onchange=save}
+const pad=n=>String(n).padStart(2,'0')
+const clock=n=>(n>=3600?pad(Math.floor(n/3600))+':':'')+pad(Math.floor(n/60)%60)+':'+pad(n%60)
+const count=i=>i===3||i===4
+function refresh(){
+ $('duration').textContent=clock(duration(values))
+ $('duration').style.fontSize=duration(values)>=3600?'min('+Math.min(12,145/clock(duration(values)).length)+'vw,48px)':''
+ timed('info',values[3]+'라운드  ·  '+values[4]+'세트  ·  준비 '+values[0]+'초 별도')
+ values.forEach((n,i)=>{
+  $('v'+i).innerHTML=count(i)?n+(i===3?'회':'세트'):'<span class="num">'+(n>=60?clock(n):n)+'</span>'+(n>=60?'':'초')
+  $('m'+i).disabled=n<=min[i];$('p'+i).disabled=n>=max[i]
+ })
+}
+function change(i,n){values[i]=Math.min(max[i],Math.max(min[i],n));refresh();save()}
+let repeat
+function release(){clearTimeout(repeat)}
+for(const e of ['pointerup','pointercancel','blur'])window.addEventListener(e,release)
+labels.forEach((name,i)=>{
+ if(i%3===0)$('fields').insertAdjacentHTML('beforeend','<div class="card"></div>')
+ const row=document.createElement('div')
+ row.className='row'
+ row.innerHTML=name+'<button class="value" id="v'+i+'" aria-label="'+name+' 설정"></button><div class="step"><button id="m'+i+'" aria-label="'+name+' 감소">−</button><button id="p'+i+'" aria-label="'+name+' 증가">+</button></div>'
+ $('fields').lastChild.append(row)
+ $('v'+i).onclick=()=>pick(i)
+ for(const sign of [-1,1]){
+  const b=$((sign<0?'m':'p')+i)
+  let held=false
+  const step=()=>change(i,values[i]+sign*(count(i)?1:5))
+  b.onpointerdown=e=>{
+   if(e.button!==0)return
+   release();held=false;b.setPointerCapture(e.pointerId)
+   repeat=setTimeout(function again(){held=true;step();if(!b.disabled)repeat=setTimeout(again,110)},410)
+  }
+  b.onlostpointercapture=release
+  b.onclick=e=>{if(!held||!e.detail)step();held=false}
+  b.oncontextmenu=e=>e.preventDefault()
+ }
+})
+refresh()
+let picking
+function pick(i){
+ picking=i;$('pickTitle').textContent=labels[i];$('wheels').replaceChildren()
+ $('picker').showModal()
+ function wheel(n,last,unit,start=0){
+  const el=document.createElement('div')
+  el.className='wheel';el.setAttribute('aria-label',unit)
+  for(let j=start;j<=last;j++){
+   const b=document.createElement('button')
+   b.textContent=count(i)?j:pad(j)
+   b.onclick=()=>el.scrollTop=(j-start)*48
+   el.append(b)
+  }
+  $('wheels').append(el,unit);el.scrollTop=(n-start)*48
+ }
+ if(count(i))wheel(values[i],99,i===3?'회':'세트',1)
+ else{wheel(Math.floor(values[i]/60),59,'분');wheel(values[i]%60,59,'초')}
+}
+$('cancel').onclick=()=>$('picker').close()
+$('settings').onclick=()=>$('prefs').showModal()
+document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{
+ const modal=b.closest('dialog')
+ if(modal.id==='picker'){
+  const [a,s]=Array.from(document.querySelectorAll('.wheel'),el=>Math.round(el.scrollTop/48))
+  change(picking,count(picking)?a+1:60*a+s)
+ }
+ modal.close()
+})
+const synth=window.speechSynthesis
+let audio
+function unlock(){
+ try{audio??=new AudioContext();audio.resume()}catch{}
+}
+function cue(words,hz=820){
+ if(audio&&$('sound').checked){
+  const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+  osc.frequency.value=hz;g.gain.value=.11;g.gain.exponentialRampToValueAtTime(.0001,t+.16)
+  osc.connect(g).connect(audio.destination);osc.start();osc.stop(t+.17)
+ }
+ if(synth&&$('voice').checked){
+  synth.cancel()
+  const msg=new SpeechSynthesisUtterance(words)
+  const voices=synth.getVoices().filter(v=>/^en/i.test(v.lang))
+  const preferred=voices.find(v=>/Samantha|Zira|Aria|Jenny|Ava|Karen|Moira|Serena|female|susan|victoria/i.test(v.name))||voices.find(v=>v.lang==='en-US')
+  if(preferred)msg.voice=preferred
+  msg.lang=preferred?.lang||'en-US';msg.rate=1.06;msg.pitch=1.09
+  synth.speak(msg)
+ }
+}
+synth?.getVoices()
+$('sample').onclick=()=>{unlock();cue('Ready!');$('note').textContent=!$('voice').checked&&!$('sound').checked?'소리와 음성 안내가 모두 꺼져 있습니다.':'기기의 영어 음성으로 안내합니다.'}
+let plan=[],index=0,deadline=0,remaining=0,paused=false,frame,lastSecond,lock
+const orient=matchMedia('(orientation:landscape)')
+function layout(){if($('rotate').checked)$('run').classList.toggle('big',orient.matches)}
+orient.onchange=layout
+$('mode').onclick=()=>$('run').classList.toggle('big')
+async function screenOn(){
+ if(!$('wake').checked||!navigator.wakeLock||lock)return
+ try{
+  const handle=await navigator.wakeLock.request('screen')
+  if(paused||$('run').hidden||lock)handle.release()
+  else{lock=handle;handle.onrelease=()=>{if(lock===handle)lock=null}}
+ }catch{}
+}
+function screenOff(){lock?.release();lock=null}
+function timed(id,str){
+ const el=$(id)
+ if(el.textContent===str)return
+ el.replaceChildren()
+ for(const part of str.split(/(\d+:\d+(?::\d+)?|\d+(?=초))/)){
+  const span=document.createElement('span');span.textContent=part
+  if(/^\d[\d:]*$/.test(part))span.className='num'
+  el.append(span)
+ }
+}
+function enter(){
+ const p=plan[index],next=plan[index+1]
+ $('round').textContent=(values[4]>1?p.set+'/'+values[4]+' 세트 · ':'')+p.round+' / '+values[3]+' 라운드'
+ $('run').style.setProperty('--accent',p.color)
+ $('phase').textContent=p.name
+ timed('next',next?'다음　'+next.name+' '+(next.time>=60?clock(next.time):next.time+'초'):'마지막 구간')
+ lastSecond=p.time
+ cue(p.cue,p.name==='운동'?1040:640)
+}
+function render(){
+ const p=plan[index],n=Math.ceil(remaining/1000),ratio=remaining/(1000*p.time)
+ if(n!==lastSecond&&n<=3&&n>0)cue(['','One','Two','Three'][n],780)
+ lastSecond=n
+ $('seconds').textContent=n>=60?clock(n):pad(n)
+ $('face').classList.toggle('long',n>=60)
+ $('unit').hidden=n>=60
+ timed('left','전체 남은 시간　'+clock(p.after+n))
+ $('arc').style.strokeDashoffset=1-ratio
+ $('bar').firstElementChild.style.width=ratio*100+'%'
+}
+function tick(){
+ if(paused||$('run').hidden)return
+ const now=performance.now()
+ while(now>=deadline){
+  if(++index===plan.length){exitRun(true);return}
+  deadline+=plan[index].time*1000
+  if(deadline>now)enter()
+ }
+ remaining=deadline-now
+ render();frame=requestAnimationFrame(tick)
+}
+function state(on){
+ paused=on
+ $('pause').innerHTML=icon(on?'play':'pause')
+ $('pause').setAttribute('aria-label',on?'계속하기':'일시정지')
+ $('phase').textContent=(on?'일시정지 · ':'')+plan[index].name
+ if(on){
+  remaining=Math.max(0,deadline-performance.now())
+  cancelAnimationFrame(frame);synth?.cancel();screenOff()
+ }else{
+  unlock();deadline=performance.now()+remaining;screenOn();tick()
+ }
+}
+$('start').onclick=()=>{
+ unlock();synth?.cancel();plan=schedule(values);index=0
+ $('home').hidden=true;$('run').hidden=false
+ layout();window.scrollTo(0,0);remaining=plan[0].time*1000;enter();state(false)
+}
+$('pause').onclick=()=>state(!paused)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){release();if(!$('run').hidden&&!paused)state(true)}
+})
+$('stop').onclick=()=>{if(!paused)state(true);$('confirmStop').showModal()}
+$('keep').onclick=()=>$('confirmStop').close()
+$('end').onclick=()=>{$('confirmStop').close();exitRun(false)}
+function exitRun(done){
+ cancelAnimationFrame(frame);screenOff();synth?.cancel()
+ $('run').hidden=true;$('home').hidden=false
+ if(done){
+  cue('Awesome job!',1200)
+  $('result').textContent=values[3]+'라운드 · '+values[4]+'세트 · '+clock(duration(values))
+  $('finish').showModal()
+ }
+}
+let promptInstall
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e})
+$('install').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
+$('install').onclick=()=>{
+ if(promptInstall){promptInstall.prompt();promptInstall=null;return}
+ $('help').hidden=false;$('help').textContent='iPhone은 Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하세요. Android는 Chrome 메뉴에서 ‘홈 화면에 추가’ 또는 ‘앱 설치’를 선택하세요.'
+ $('help').scrollIntoView()
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
+

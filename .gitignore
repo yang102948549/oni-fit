@@ -1,0 +1,4 @@
+design/
+.local/
+*.pyc
+__pycache__/
