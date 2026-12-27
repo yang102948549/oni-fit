@@ -81,7 +81,13 @@ function pick(i){
  else{wheel(Math.floor(values[i]/60),59,'분');wheel(values[i]%60,59,'초')}
 }
 $('cancel').onclick=()=>$('picker').close()
-$('settings').onclick=()=>$('prefs').showModal()
+function openSettings(){
+ const prefs=$('prefs')
+ prefs.showModal()
+ prefs.scrollTop=0
+}
+$('settings').onclick=openSettings
+if(location.hash==='#music')openSettings()
 document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{
  const modal=b.closest('dialog')
  if(modal.id==='picker'){
@@ -96,7 +102,7 @@ const volume=()=>Number($('volume').value)/100
 $('volume').value=Math.round((saved.volume??.55)*100)
 function showVolume(){
  $('level').textContent=$('volume').value+'%'
- if(preview)musicBus?.mix(true,volume())
+ if(preview){musicBus?.mix(true,volume());$('musicInfo').textContent=volume()?musicHint:'음량이 0%입니다.'}
 }
 showVolume()
 $('volume').oninput=showVolume
@@ -117,13 +123,23 @@ $('listen').onclick=()=>{
 }
 $('prefs').onclose=stopPreview
 $('music').addEventListener('change',stopPreview)
+const musicHint=$('musicInfo').textContent
+function musicError(){
+ stopPreview()
+ $('musicInfo').textContent='음악을 재생할 수 없습니다. 다시 눌러주세요.'
+ $('retryMusic').hidden=$('run').hidden
+}
+$('retryMusic').onclick=()=>{
+ if(paused)return
+ unlock()
+ musicBus?.play(plan[index].name==='운동',volume())
+}
 function unlock(){
+ $('retryMusic').hidden=true
+ $('musicInfo').textContent=volume()?musicHint:'음량이 0%입니다. 음량을 올려주세요.'
  try{audio??=new AudioContext();audio.resume()
-  musicBus??=createMusic(audio,()=>{
-   stopPreview()
-   $('musicInfo').textContent='음악을 불러올 수 없습니다. 연결을 확인해주세요.'
-  })
- }catch{$('musicInfo').textContent='이 브라우저에서 음악을 재생할 수 없습니다.'}
+ }catch{}
+ try{musicBus??=createMusic(audio,musicError)}catch{musicError()}
 }
 function cue(words,hz=820){
  if($('voice').checked&&synth)musicBus?.soften(words.length>8?1.15:.57)
@@ -207,6 +223,7 @@ function state(on){
  $('pause').setAttribute('aria-label',on?'계속하기':'일시정지')
  $('phase').textContent=(on?'일시정지 · ':'')+plan[index].name
  if(on){
+  $('retryMusic').hidden=true
   musicBus?.stop()
   remaining=Math.max(0,deadline-performance.now())
   cancelAnimationFrame(frame);synth?.cancel();screenOff()

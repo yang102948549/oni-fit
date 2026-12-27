@@ -16,7 +16,7 @@
 <button class="cta" id="start">운동 시작</button>
 </main>
 <main id="run" hidden>
-<header><span id="round"></span><button id="mode" aria-label="표시 모드 전환"></button></header>
+<header><button id="retryMusic" hidden>음악 재시도</button><span id="round"></span><button id="mode" aria-label="표시 모드 전환"></button></header>
 <h2 id="phase" aria-live="polite"></h2>
 <section id="face"><svg viewBox="0 0 320 320"><circle cx="160" cy="160" r="150"/><circle id="arc" cx="160" cy="160" r="150" pathLength="1" stroke-dasharray="1"/></svg><strong id="seconds"></strong><span id="unit">초</span></section>
 <div id="bar"><div></div></div>
@@ -24,7 +24,7 @@
 <footer><button id="pause" aria-label="일시정지"></button><button id="stop" aria-label="정지"></button></footer>
 </main>
 <dialog id="prefs"><header><h1>설정</h1><button class="done">완료</button></header>
-<h3>음악</h3><section class="card">
+<h3>음악 설정</h3><section class="card">
 <label>내장 BGM<input type="checkbox" id="music"></label>
 <button id="listen" aria-label="음악 미리 듣기"><span>ONI BOOM BAP <small>96 BPM</small></span><span id="previewIcon"></span></button>
 <label>음량<input id="volume" type="range" min="0" max="100" step="1"><output id="level"></output></label></section>
