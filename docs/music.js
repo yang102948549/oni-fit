@@ -1,4 +1,4 @@
-// Two synchronized 28-bar stems at 112 BPM. The kick and bass stay in the mix during rest.
+// Two synchronized 24-bar stems at 96 BPM. The low frequencies stay in the mix during rest.
 function createMusic(ctx,report){
  const master=ctx.createGain(),duck=ctx.createGain(),rhythm=ctx.createGain()
  master.connect(duck).connect(ctx.destination)

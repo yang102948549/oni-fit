@@ -9,3 +9,10 @@ for(const v of [[10,30,10,9,1,0],[10,30,10,9,2,60],[0,1,0,1,1,0],[0,3,0,2,3,7]])
 }
 assert.equal(duration([10,30,10,9,2,60]),780)
 assert.equal(duration([10,30,10,9,1,0]),360)
+function workCues(rounds,sets){
+ return schedule([5,20,10,rounds,sets,30]).filter(p=>p.name==='운동').map(p=>p.cue)
+}
+assert.deepEqual(workCues(2,2),['Go!','Go!','Last set! Go!','Go!'])
+assert.deepEqual(workCues(1,3),['Go!','Go!','Last set! Go!'])
+assert.deepEqual(workCues(2,1),['Go!','Last round! Go!'])
+assert.deepEqual(workCues(1,1),['Go!'])
