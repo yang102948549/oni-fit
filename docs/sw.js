@@ -1,4 +1,4 @@
-const cacheName='oni-fit-v6'
+const cacheName='oni-fit-v7'
 const files=['./','./index.html','./style.css','./app.js','./music.js','./boombap.mp3','./timer.js','./font.woff2','./app.webmanifest','./192.png','./180.png','./512.png']
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('oni-fit-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))

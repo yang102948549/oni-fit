@@ -50,3 +50,28 @@ async function checkAudio(){
  for(const id of ['music','listen','volume'])assert.ok(prefs.includes('id="'+id+'"'))
 }
 checkAudio().catch(e=>{console.error(e);process.exitCode=1})
+
+async function checkLoop(){
+ let calls=0,resolve,starts=[]
+ const ctx={currentTime:0,createGain:()=>({connect(){},gain:{setTargetAtTime(){}}}),
+  decodeAudioData:()=>({duration:60}),
+  createBufferSource:()=>({connect(){},disconnect(){},stop(){},start(t,offset){
+   assert.ok(this.loop);assert.equal(this.loopEnd,60);starts.push(offset)
+  }})}
+ const fetch=()=>{calls++;return new Promise(r=>resolve=r)}
+ const bus=vm.runInNewContext(read('music.js')+';createMusic',{fetch,clearTimeout,setTimeout})(ctx,assert.fail)
+ const pending=bus.play(true,.5)
+ bus.stop()
+ resolve({ok:true,arrayBuffer:()=>new ArrayBuffer(1)})
+ await pending
+ assert.deepEqual(starts,[])
+ await bus.play(true,.5)
+ ctx.currentTime=123.5
+ bus.stop()
+ await bus.play(false,.5)
+ bus.stop(true)
+ await bus.play(true,.5)
+ assert.deepEqual(starts,[0,3.5,0])
+ assert.equal(calls,1)
+}
+checkLoop().catch(e=>{console.error(e);process.exitCode=1})
