@@ -96,7 +96,59 @@ document.querySelectorAll('.done').forEach(b=>b.onclick=()=>{
  }
  modal.close()
 })
-const synth=window.speechSynthesis
+// Start and duration in seconds in the single offline voice recording.
+const prompts=new Map([
+ ['Ready!',[.1,.75]],['Three',[1.3,.62]],['Two',[2.3,.63]],
+ ['One',[3.3,.64]],['Go!',[4.3,.64]],['Catch your breath!',[5.5,1.11]],
+ ['Take a breather!',[7,1.44]],['Last round! Go!',[8.7,1.58]],
+ ['Last set! Go!',[10.6,1.62]],['Awesome job!',[12.6,1.5]]
+])
+let speech,requestId=0,decoded
+function loadCoach(){
+ return fetch('./coach.mp3').then(r=>{
+  if(!r.ok)throw Error('Voice unavailable')
+  return r.arrayBuffer()
+ }).catch(()=>null)
+}
+let recording=loadCoach()
+function silence(){
+ requestId++
+ speech?.stop()
+ speech=null
+}
+async function announce(words){
+ const bounds=prompts.get(words)
+ if(!bounds)return
+ // Keep longer transition calls intact on short intervals.
+ if(['Three','Two','One'].includes(words)){
+  const p=plan[index]
+  if(p.time-Math.ceil(remaining/1000)<prompts.get(p.cue)[1])return
+ }
+ silence()
+ const id=requestId
+ try{
+  if(!audio)throw Error()
+  decoded??=recording.then(bytes=>{
+   if(!bytes)throw Error()
+   return audio.decodeAudioData(bytes)
+  })
+  const buffer=await decoded
+  if(id!==requestId)return
+  const node=audio.createBufferSource()
+  node.buffer=buffer
+  node.connect(audio.destination)
+  node.onended=()=>{if(speech===node)speech=null}
+  musicBus?.soften(bounds[1])
+  node.start(0,...bounds)
+  speech=node
+ }catch{
+  decoded=null
+  recording=loadCoach()
+  if(id===requestId)$('note').textContent='코치 음성을 불러오지 못했습니다. 연결을 확인해 주세요.'
+ }
+}
+$('voice').addEventListener('change',silence)
+$('prefs').addEventListener('close',()=>{if($('run').hidden)silence()})
 let audio,musicBus,preview=false
 const volume=()=>Number($('volume').value)/100
 $('volume').value=Math.round((saved.volume??.55)*100)
@@ -142,25 +194,19 @@ function unlock(){
  try{musicBus??=createMusic(audio,musicError)}catch{musicError()}
 }
 function cue(words,hz=820){
- if($('voice').checked&&synth)musicBus?.soften(words.length>8?1.15:.57)
+ if($('voice').checked)announce(words)
  else if($('sound').checked)musicBus?.soften(.16)
  if(audio&&$('sound').checked){
   const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
   osc.frequency.value=hz;g.gain.value=.11;g.gain.exponentialRampToValueAtTime(.0001,t+.16)
   osc.connect(g).connect(audio.destination);osc.start();osc.stop(t+.17)
  }
- if(synth&&$('voice').checked){
-  synth.cancel()
-  const msg=new SpeechSynthesisUtterance(words)
-  const voices=synth.getVoices().filter(v=>/^en/i.test(v.lang))
-  const preferred=voices.find(v=>/Samantha|Zira|Aria|Jenny|Ava|Karen|Moira|Serena|female|susan|victoria/i.test(v.name))||voices.find(v=>v.lang==='en-US')
-  if(preferred)msg.voice=preferred
-  msg.lang=preferred?.lang||'en-US';msg.rate=1.06;msg.pitch=1.09
-  synth.speak(msg)
- }
 }
-synth?.getVoices()
-$('sample').onclick=()=>{unlock();cue('Ready!');$('note').textContent=!$('voice').checked&&!$('sound').checked?'소리와 음성 안내가 모두 꺼져 있습니다.':'기기의 영어 음성으로 안내합니다.'}
+$('sample').onclick=()=>{
+ unlock()
+ $('note').textContent=$('voice').checked?'ONI FIT · 내장 영어 코치 음성':$('sound').checked?'효과음만 켜져 있습니다.':'소리와 음성 안내가 모두 꺼져 있습니다.'
+ cue('Ready!')
+}
 let plan=[],index=0,deadline=0,remaining=0,paused=false,frame,lastSecond,lock
 const orient=matchMedia('(orientation:landscape)')
 function layout(){if($('rotate').checked)$('run').classList.toggle('big',orient.matches)}
@@ -226,7 +272,7 @@ function state(on){
   $('retryMusic').hidden=true
   musicBus?.stop()
   remaining=Math.max(0,deadline-performance.now())
-  cancelAnimationFrame(frame);synth?.cancel();screenOff()
+  cancelAnimationFrame(frame);silence();screenOff()
  }else{
   unlock()
   if($('music').checked)musicBus?.play(plan[index].name==='운동',volume())
@@ -234,20 +280,20 @@ function state(on){
  }
 }
 $('start').onclick=()=>{
- unlock();synth?.cancel();plan=schedule(values);index=0
+ unlock();silence();plan=schedule(values);index=0
  $('home').hidden=true;$('run').hidden=false
  layout();window.scrollTo(0,0);remaining=plan[0].time*1000;enter();state(false)
 }
 $('pause').onclick=()=>state(!paused)
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){stopPreview();release();if(!$('run').hidden&&!paused)state(true)}
+ if(document.hidden){silence();stopPreview();release();if(!$('run').hidden&&!paused)state(true)}
 })
 $('stop').onclick=()=>{if(!paused)state(true);$('confirmStop').showModal()}
 $('keep').onclick=()=>$('confirmStop').close()
 $('end').onclick=()=>{$('confirmStop').close();exitRun(false)}
 function exitRun(done){
  musicBus?.stop(true)
- cancelAnimationFrame(frame);screenOff();synth?.cancel()
+ cancelAnimationFrame(frame);screenOff();silence()
  $('run').hidden=true;$('home').hidden=false
  if(done){
   cue('Awesome job!',1200)
